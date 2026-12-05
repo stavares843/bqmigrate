@@ -38,11 +38,12 @@ ignore = [
     "COM812", # conflicts with the formatter
     "CPY001", # the license file covers every source file
     "D203",   # one-blank-line-before-class conflicts with D211
+    "D401",   # a docstring names what the function returns, not an imperative
     "D213",   # multi-line summary on the second line conflicts with D212
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "D", "PLR2004"]
+"tests/**" = ["S101", "D", "PLR2004", "INP001"]
 
 [tool.pyright]
 include = ["src", "tests"]
