@@ -3,6 +3,7 @@ import pytest
 from bqmigrate import operations
 from bqmigrate.ddl import column_definition, sql_string
 from bqmigrate.environment import TableAddress
+from bqmigrate.errors import NotInPlaceError, UndeclaredColumnError
 from bqmigrate.spec import Column, Granularity, Table, TimePartitioning
 from bqmigrate.types import ColumnType, Mode
 
@@ -86,7 +87,7 @@ def test_add_column_is_rerunnable() -> None:
     column = Column(name="country", type=ColumnType.STRING)
 
     assert (
-        operations.add_column(ADDRESS, column)
+        operations.add_column(ADDRESS, column=column)
         == "ALTER TABLE `acme.analytics.events` ADD COLUMN IF NOT EXISTS `country` STRING"
     )
 
@@ -103,13 +104,13 @@ def test_add_column_is_rerunnable() -> None:
     ],
 )
 def test_a_required_column_cannot_be_added_in_place(column: Column) -> None:
-    with pytest.raises(ValueError, match="cannot be added as REQUIRED"):
-        operations.add_column(ADDRESS, column)
+    with pytest.raises(NotInPlaceError, match="cannot be added as REQUIRED"):
+        operations.add_column(ADDRESS, column=column)
 
 
 def test_adding_a_missing_column_is_refused() -> None:
-    with pytest.raises(ValueError, match="no such column to add"):
-        operations.add_column(ADDRESS, None)
+    with pytest.raises(UndeclaredColumnError, match="no such column to add"):
+        operations.add_column(ADDRESS, column=None)
 
 
 @pytest.mark.parametrize(
@@ -121,7 +122,7 @@ def test_adding_a_missing_column_is_refused() -> None:
     ],
 )
 def test_a_widening_runs_in_place(current: ColumnType, target: ColumnType) -> None:
-    statement = operations.widen_type(ADDRESS, "amount", current=current, target=target)
+    statement = operations.widen_type(ADDRESS, name="amount", current=current, target=target)
 
     assert statement.endswith(f"ALTER COLUMN `amount` SET DATA TYPE {target.value}")
 
@@ -135,18 +136,24 @@ def test_a_widening_runs_in_place(current: ColumnType, target: ColumnType) -> No
     ],
 )
 def test_anything_else_is_a_rebuild(current: ColumnType, target: ColumnType) -> None:
-    with pytest.raises(ValueError, match="rebuild the table instead"):
-        operations.widen_type(ADDRESS, "amount", current=current, target=target)
+    with pytest.raises(NotInPlaceError, match="rebuild the table instead"):
+        operations.widen_type(ADDRESS, name="amount", current=current, target=target)
 
 
 def test_the_other_statements_are_rerunnable_or_idempotent() -> None:
-    assert operations.drop_column(ADDRESS, "old") == "ALTER TABLE `acme.analytics.events` DROP COLUMN IF EXISTS `old`"
-    assert operations.rename_column(ADDRESS, "a", "b").endswith("RENAME COLUMN IF EXISTS `a` TO `b`")
-    assert operations.drop_not_null(ADDRESS, "id").endswith("ALTER COLUMN `id` DROP NOT NULL")
-    assert operations.set_default(ADDRESS, "active", "FALSE").endswith("ALTER COLUMN `active` SET DEFAULT FALSE")
-    assert operations.drop_default(ADDRESS, "active").endswith("ALTER COLUMN `active` DROP DEFAULT")
-    assert operations.set_column_description(ADDRESS, "id", "key").endswith('SET OPTIONS(description="key")')
-    assert operations.set_table_description(ADDRESS, "events").endswith('SET OPTIONS(description="events")')
+    assert (
+        operations.drop_column(ADDRESS, name="old") == "ALTER TABLE `acme.analytics.events` DROP COLUMN IF EXISTS `old`"
+    )
+    assert operations.rename_column(ADDRESS, old="a", new="b").endswith("RENAME COLUMN IF EXISTS `a` TO `b`")
+    assert operations.drop_not_null(ADDRESS, name="id").endswith("ALTER COLUMN `id` DROP NOT NULL")
+    assert operations.set_default(ADDRESS, name="active", expression="FALSE").endswith(
+        "ALTER COLUMN `active` SET DEFAULT FALSE"
+    )
+    assert operations.drop_default(ADDRESS, name="active").endswith("ALTER COLUMN `active` DROP DEFAULT")
+    assert operations.set_column_description(ADDRESS, name="id", description="key").endswith(
+        'SET OPTIONS(description="key")'
+    )
+    assert operations.set_table_description(ADDRESS, description="events").endswith('SET OPTIONS(description="events")')
     assert operations.drop_table(ADDRESS) == "DROP TABLE IF EXISTS `acme.analytics.events`"
 
 
