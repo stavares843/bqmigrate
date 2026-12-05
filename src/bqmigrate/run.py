@@ -45,9 +45,11 @@ def bigquery_connection(client: bigquery.Client) -> Generator[Connection, None, 
         connect_args={"client": client, "prefer_bqstorage_client": False},
         poolclass=NullPool,
     )
-    with engine.connect() as connection:
-        yield connection
-    engine.dispose()
+    try:
+        with engine.connect() as connection:
+            yield connection
+    finally:
+        engine.dispose()
 
 
 class MigrationRun:
