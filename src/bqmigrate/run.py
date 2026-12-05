@@ -61,6 +61,8 @@ class MigrationRun:
     # The label every job of the run carries, valued with the run id's hex spelling.
     RUN_ID_LABEL: ClassVar[str] = "bqmigrate_run_id"
     _ATTRIBUTE: ClassVar[str] = "bqmigrate_run"
+    # The limit every query job of a run starts under unless the caller sets another: about $6.25 a job.
+    DEFAULT_SCAN_LIMIT: ClassVar[ScanLimit] = ScanLimit(tebibytes=1)
 
     def __init__(  # noqa: PLR0913  every argument is a part of the run its caller builds once
         self,
@@ -113,7 +115,7 @@ class MigrationRun:
                 ledger=ledger,
                 version_table_schema=ledger_dataset_address.name,
                 run_id=run_id,
-                default_scan_limit=default_scan_limit or ScanLimit(tebibytes=1),
+                default_scan_limit=cls.DEFAULT_SCAN_LIMIT if default_scan_limit is None else default_scan_limit,
                 release=release,
             )
 
