@@ -1,0 +1,55 @@
+[project]
+name = "bqmigrate"
+version = "0.0.1"
+description = "BigQuery schema migrations: tables declared in Python, Alembic revisions that know what BigQuery can change in place, cost limits and drift checks."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14",
+    "google-cloud-bigquery>=3.27",
+    "pydantic>=2.9",
+    "sqlalchemy-bigquery>=1.12",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3",
+    "Topic :: Database",
+    "Typing :: Typed",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.390",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", # conflicts with the formatter
+    "CPY001", # the license file covers every source file
+    "D203",   # one-blank-line-before-class conflicts with D211
+    "D213",   # multi-line summary on the second line conflicts with D212
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "PLR2004"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "-ra"]
+filterwarnings = ["error"]
