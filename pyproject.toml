@@ -39,6 +39,10 @@ ignore = [
     "CPY001", # the license file covers every source file
     "D203",   # one-blank-line-before-class conflicts with D211
     "D401",   # a docstring names what the function returns, not an imperative
+    "D205",   # a summary may run over two lines
+    "EM101",  # an exception message is written where it is raised, so it reads with the condition
+    "EM102",
+    "TRY003",
     "D213",   # multi-line summary on the second line conflicts with D212
 ]
 
@@ -49,6 +53,8 @@ ignore = [
 include = ["src", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
+# google-cloud-bigquery leaves some parameters untyped, so its members read as partially unknown.
+reportUnknownMemberType = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
