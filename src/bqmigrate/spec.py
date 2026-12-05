@@ -174,6 +174,9 @@ class Table(BaseModel):
         problems: list[str] = []
         if len(self.clustering) > self.MAX_CLUSTERING_COLUMNS:
             problems.append(f"clustered on {len(self.clustering)} columns, at most {self.MAX_CLUSTERING_COLUMNS}")
+        repeated = _duplicate_names(list(self.clustering))
+        if len(repeated) > 0:
+            problems.append(f"clustered on a column more than once: {', '.join(repeated)}")
         for name in self.clustering:
             column = self.column(name)
             if column is None:

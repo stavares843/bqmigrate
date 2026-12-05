@@ -80,7 +80,8 @@ def test_a_table_needs_a_column() -> None:
         (("score",), "cannot cluster on score, a NULLABLE FLOAT64"),
         (("tags",), "cannot cluster on tags, a REPEATED STRING"),
         (("address",), "cannot cluster on address, a NULLABLE STRUCT"),
-        (("event_id", "day", "created_at", "event_id", "day"), "clustered on 5 columns, at most 4"),
+        (("event_id", "day", "created_at", "score_id", "tags_id"), "clustered on 5 columns, at most 4"),
+        (("event_id", "Event_ID"), "clustered on a column more than once: Event_ID"),
     ],
 )
 def test_clustering_bigquery_refuses_is_refused(clustering: tuple[str, ...], problem: str) -> None:
