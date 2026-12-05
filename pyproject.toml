@@ -3,6 +3,8 @@ name = "bqmigrate"
 version = "0.0.1"
 description = "BigQuery schema migrations: tables declared in Python, Alembic revisions that know what BigQuery can change in place, cost limits and drift checks."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.14",
