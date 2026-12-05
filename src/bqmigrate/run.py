@@ -22,7 +22,7 @@ from sqlalchemy import Connection, create_engine
 from sqlalchemy.pool import NullPool
 
 from bqmigrate.errors import MigrationError, RevisionEditedError, ScanLimitExceededError
-from bqmigrate.ledger import Ledger, LedgerAction, LedgerEntry, MigrationResult
+from bqmigrate.ledger import LEDGER_TABLE, Ledger, LedgerAction, LedgerEntry, MigrationResult
 from bqmigrate.revisions import RevisionDirectory, RevisionMarker, file_sha256
 from bqmigrate.scan_limit import ScanLimit
 
@@ -103,7 +103,7 @@ class MigrationRun:
         run_id = uuid4()
         client = bigquery.Client(project=environment.project, location=environment.location)
         ledger_dataset_ref = environment.dataset(ledger_dataset)
-        ledger = Ledger(client, ledger_dataset_ref.table("bqmigrate_history"))
+        ledger = Ledger(client, ledger_dataset_ref.table(LEDGER_TABLE))
         ledger.prepare()
         with bigquery_connection(client) as connection:
             yield cls(
