@@ -189,3 +189,8 @@ def test_current_refuses_outside_a_run(tmp_path: Path) -> None:
         pytest.raises(MigrationError, match="only through bqmigrate"),
     ):
         MigrationRun.current()
+
+
+def test_current_refuses_when_alembic_is_not_running() -> None:
+    with pytest.raises(MigrationError, match="only through bqmigrate"):
+        MigrationRun.current()

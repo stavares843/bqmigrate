@@ -121,7 +121,9 @@ class MigrationRun:
 
         :raises MigrationError: Alembic was started without a run, as the `alembic` command line starts it
         """
-        run = alembic.context.config.attributes.get(cls._ATTRIBUTE)
+        # Outside Alembic its context proxy has no `config` attribute at all.
+        config: Config | None = getattr(alembic.context, "config", None)
+        run = None if config is None else config.attributes.get(cls._ATTRIBUTE)
         if not isinstance(run, MigrationRun):
             raise MigrationError("revisions run only through bqmigrate, which attaches the run")
         return run
