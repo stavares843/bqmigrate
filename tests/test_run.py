@@ -204,3 +204,21 @@ def test_a_failed_upgrade_says_what_it_applied_first(directory: Path, connection
         run.upgrade(directory)
 
     assert raised.value.__notes__ == ["bqmigrate: upgrade to head failed; revisions applied before it: 0001, 0002"]
+
+
+def test_the_callers_own_job_defaults_are_kept_under_the_run_label_and_cap(connection: Connection) -> None:
+    client = RecordingClient()
+    client.default_query_job_config = bigquery.QueryJobConfig(labels={"team": "data"}, use_query_cache=False)
+    run = make_run(connection, client)
+
+    with run.scan_limit_raised_to(ScanLimit(tebibytes=2)):
+        inside = client.default_query_job_config
+        assert inside is not None
+        assert inside.labels == {"team": "data", "bqmigrate_run_id": RUN_ID.hex}
+        assert inside.maximum_bytes_billed == 2 * 2**40
+
+    after = client.default_query_job_config
+    assert after is not None
+    assert after.labels == {"team": "data", "bqmigrate_run_id": RUN_ID.hex}
+    assert after.use_query_cache is False
+    assert after.maximum_bytes_billed == 2**40

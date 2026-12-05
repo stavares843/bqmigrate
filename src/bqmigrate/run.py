@@ -7,6 +7,7 @@ capped at the run's scan limit, so the jobs behind a ledger row, and what each b
 
 from __future__ import annotations
 
+import copy
 import logging
 from contextlib import contextmanager
 from pathlib import Path
@@ -84,6 +85,8 @@ class MigrationRun:
         self.run_id = run_id
         self.release = release
         self.applied_revisions: list[str] = []
+        # What the caller configured every job with; the run adds its label and cap on top, never replaces it.
+        self._caller_job_config = client.default_query_job_config or bigquery.QueryJobConfig()
         self._scan_limit = default_scan_limit
         self._limit_scans(default_scan_limit)
 
@@ -227,11 +230,11 @@ class MigrationRun:
         return ScanLimitExceededError(self._scan_limit)
 
     def _limit_scans(self, scan_limit: ScanLimit) -> None:
-        """Label and cap every query job the run's client starts from now on."""
-        self.client.default_query_job_config = bigquery.QueryJobConfig(
-            labels={self.RUN_ID_LABEL: self.run_id.hex},
-            maximum_bytes_billed=scan_limit.maximum_bytes_billed,
-        )
+        """Label and cap every query job the run's client starts from now on, over the caller's own defaults."""
+        job_config = copy.deepcopy(self._caller_job_config)
+        job_config.labels = {**job_config.labels, self.RUN_ID_LABEL: self.run_id.hex}
+        job_config.maximum_bytes_billed = scan_limit.maximum_bytes_billed
+        self.client.default_query_job_config = job_config
         self._scan_limit = scan_limit
 
     def _alembic_config(self, directory: Path) -> Config:
