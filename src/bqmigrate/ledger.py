@@ -163,8 +163,8 @@ class Ledger:
             GROUP BY revision
         """  # noqa: S608  the table id is an identifier, every value binds
         parameters = [
-            bigquery.ScalarQueryParameter("action", "STRING", LedgerAction.UPGRADE.value),
-            bigquery.ScalarQueryParameter("result", "STRING", MigrationResult.APPLIED.value),
+            bigquery.ScalarQueryParameter("action", ColumnType.STRING.value, LedgerAction.UPGRADE.value),
+            bigquery.ScalarQueryParameter("result", ColumnType.STRING.value, MigrationResult.APPLIED.value),
         ]
         return ParameterizedQuery(sql=sql, parameters=parameters)
 
@@ -174,11 +174,11 @@ class Ledger:
         values = "@run_id, @action, @revision, @file_sha256, @release, SESSION_USER(), @result, CURRENT_TIMESTAMP()"
         sql = f"INSERT INTO {self._table.sql} ({columns}) VALUES ({values})"  # noqa: S608  as above
         parameters = [
-            bigquery.ScalarQueryParameter("run_id", "STRING", entry.run_id.hex),
-            bigquery.ScalarQueryParameter("action", "STRING", entry.action.value),
-            bigquery.ScalarQueryParameter("revision", "STRING", entry.revision),
-            bigquery.ScalarQueryParameter("file_sha256", "STRING", entry.file_sha256),
-            bigquery.ScalarQueryParameter("release", "STRING", entry.release),
-            bigquery.ScalarQueryParameter("result", "STRING", entry.result.value),
+            bigquery.ScalarQueryParameter("run_id", ColumnType.STRING.value, entry.run_id.hex),
+            bigquery.ScalarQueryParameter("action", ColumnType.STRING.value, entry.action.value),
+            bigquery.ScalarQueryParameter("revision", ColumnType.STRING.value, entry.revision),
+            bigquery.ScalarQueryParameter("file_sha256", ColumnType.STRING.value, entry.file_sha256),
+            bigquery.ScalarQueryParameter("release", ColumnType.STRING.value, entry.release),
+            bigquery.ScalarQueryParameter("result", ColumnType.STRING.value, entry.result.value),
         ]
         return ParameterizedQuery(sql=sql, parameters=parameters)
