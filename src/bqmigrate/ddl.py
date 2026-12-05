@@ -13,8 +13,10 @@ if TYPE_CHECKING:
 
 
 def sql_string(value: str) -> str:
-    """`value` as a GoogleSQL string literal, its backslashes and double quotes escaped."""
-    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    """`value` as a GoogleSQL string literal: backslashes, double quotes and line breaks escaped, since a
+    quoted literal cannot span lines.
+    """
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r")
     return f'"{escaped}"'
 
 

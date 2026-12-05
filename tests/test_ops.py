@@ -147,3 +147,7 @@ def test_the_other_statements_are_rerunnable_or_idempotent() -> None:
     assert ops.set_column_description(REF, "id", "key").endswith('SET OPTIONS(description="key")')
     assert ops.set_table_description(REF, "events").endswith('SET OPTIONS(description="events")')
     assert ops.drop_table(REF) == "DROP TABLE IF EXISTS `acme.analytics.events`"
+
+
+def test_a_windows_line_break_is_escaped_too() -> None:
+    assert sql_string("a\r\nb") == '"a\\r\\nb"'
