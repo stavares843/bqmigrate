@@ -2,11 +2,11 @@ from uuid import UUID
 
 from google.cloud import bigquery
 
-from bqmigrate.environment import TableRef
+from bqmigrate.environment import TableAddress
 from bqmigrate.ledger import LEDGER_TABLE, Ledger, LedgerAction, LedgerEntry, MigrationResult
 from tests.fakes import RecordingClient
 
-TABLE = TableRef(project="acme", dataset="staging_migrations", name="bqmigrate_history")
+TABLE = TableAddress(project="acme", dataset="staging_migrations", name="bqmigrate_history")
 RUN_ID = UUID("0123456789abcdef0123456789abcdef")
 
 

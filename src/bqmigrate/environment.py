@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from bqmigrate.spec import Dataset, Table
 
 
-class TableRef(BaseModel):
+class TableAddress(BaseModel):
     """One table's address. It may name a table no spec declares, such as a dropped one or a snapshot."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -37,7 +37,7 @@ class TableRef(BaseModel):
         return f"`{self.qualified}`"
 
 
-class DatasetRef(BaseModel):
+class DatasetAddress(BaseModel):
     """One environment's copy of a dataset."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -50,10 +50,10 @@ class DatasetRef(BaseModel):
         """`project.dataset`, as the BigQuery client takes a dataset id."""
         return f"{self.project}.{self.name}"
 
-    def table(self, table: Table | str) -> TableRef:
+    def table(self, table: Table | str) -> TableAddress:
         """The address of `table` in this dataset, by its spec or by name."""
         name = table if isinstance(table, str) else table.name
-        return TableRef(project=self.project, dataset=self.name, name=name)
+        return TableAddress(project=self.project, dataset=self.name, name=name)
 
 
 class Environment(BaseModel):
@@ -67,7 +67,7 @@ class Environment(BaseModel):
     dataset_prefix: str = Field(default="", pattern=re.compile(r"^[A-Za-z0-9_]*$"))
     location: str = Field(default="US", min_length=1)
 
-    def dataset(self, dataset: Dataset | str) -> DatasetRef:
+    def dataset(self, dataset: Dataset | str) -> DatasetAddress:
         """The environment's copy of `dataset`, by its spec or by its unprefixed name."""
         name = dataset if isinstance(dataset, str) else dataset.name
-        return DatasetRef(project=self.project, name=f"{self.dataset_prefix}{name}")
+        return DatasetAddress(project=self.project, name=f"{self.dataset_prefix}{name}")

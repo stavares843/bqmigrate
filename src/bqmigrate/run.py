@@ -102,8 +102,8 @@ class MigrationRun:
         """
         run_id = uuid4()
         client = bigquery.Client(project=environment.project, location=environment.location)
-        ledger_dataset_ref = environment.dataset(ledger_dataset)
-        ledger = Ledger(client, ledger_dataset_ref.table(LEDGER_TABLE))
+        ledger_dataset_address = environment.dataset(ledger_dataset)
+        ledger = Ledger(client, ledger_dataset_address.table(LEDGER_TABLE))
         ledger.prepare()
         with bigquery_connection(client) as connection:
             yield cls(
@@ -111,7 +111,7 @@ class MigrationRun:
                 client=client,
                 connection=connection,
                 ledger=ledger,
-                version_table_schema=ledger_dataset_ref.name,
+                version_table_schema=ledger_dataset_address.name,
                 run_id=run_id,
                 default_scan_limit=default_scan_limit or ScanLimit(tebibytes=1),
                 release=release,

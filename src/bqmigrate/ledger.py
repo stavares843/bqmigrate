@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from alembic.runtime.migration import MigrationInfo
 
-    from bqmigrate.environment import TableRef
+    from bqmigrate.environment import TableAddress
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +109,7 @@ class LedgerEntry(BaseModel):
 class Ledger:
     """Appends ledger rows by DML, so each is queryable the moment its step finishes."""
 
-    def __init__(self, client: bigquery.Client, table: TableRef) -> None:
+    def __init__(self, client: bigquery.Client, table: TableAddress) -> None:
         self._client = client
         self._table = table
 
@@ -162,18 +162,18 @@ class Ledger:
             AND file_sha256 IS NOT NULL
             GROUP BY revision
         """  # noqa: S608  the table id is an identifier, every value binds
-        params = [
+        parameters = [
             bigquery.ScalarQueryParameter("action", "STRING", LedgerAction.UPGRADE.value),
             bigquery.ScalarQueryParameter("result", "STRING", MigrationResult.APPLIED.value),
         ]
-        return ParameterizedQuery(sql=sql, params=params)
+        return ParameterizedQuery(sql=sql, parameters=parameters)
 
     def insert_statement(self, entry: LedgerEntry) -> ParameterizedQuery:
         """The `INSERT` appending `entry`, attributed to `SESSION_USER()` and timed by BigQuery."""
         columns = "run_id, action, revision, file_sha256, release, applied_by, result, recorded_at"
         values = "@run_id, @action, @revision, @file_sha256, @release, SESSION_USER(), @result, CURRENT_TIMESTAMP()"
         sql = f"INSERT INTO {self._table.sql} ({columns}) VALUES ({values})"  # noqa: S608  as above
-        params = [
+        parameters = [
             bigquery.ScalarQueryParameter("run_id", "STRING", entry.run_id.hex),
             bigquery.ScalarQueryParameter("action", "STRING", entry.action.value),
             bigquery.ScalarQueryParameter("revision", "STRING", entry.revision),
@@ -181,4 +181,4 @@ class Ledger:
             bigquery.ScalarQueryParameter("release", "STRING", entry.release),
             bigquery.ScalarQueryParameter("result", "STRING", entry.result.value),
         ]
-        return ParameterizedQuery(sql=sql, params=params)
+        return ParameterizedQuery(sql=sql, parameters=parameters)

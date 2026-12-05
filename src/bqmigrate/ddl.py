@@ -8,7 +8,7 @@ from bqmigrate.spec import Granularity
 from bqmigrate.types import ColumnType, Mode
 
 if TYPE_CHECKING:
-    from bqmigrate.environment import TableRef
+    from bqmigrate.environment import TableAddress
     from bqmigrate.spec import Column, Table
 
 
@@ -78,10 +78,10 @@ def partition_by(table: Table) -> str | None:
             raise ValueError(f"table {table.name} partitions on the {column.type} column {column.name}")
 
 
-def create_table(ref: TableRef, table: Table) -> str:
-    """`CREATE TABLE IF NOT EXISTS` for `table` at `ref`, with its partitioning, clustering and description."""
+def create_table(address: TableAddress, table: Table) -> str:
+    """`CREATE TABLE IF NOT EXISTS` for `table` at `address`, with its partitioning, clustering and description."""
     columns = ",\n  ".join(column_definition(column) for column in table.columns)
-    clauses = [f"CREATE TABLE IF NOT EXISTS {ref.sql} (\n  {columns}\n)"]
+    clauses = [f"CREATE TABLE IF NOT EXISTS {address.sql} (\n  {columns}\n)"]
     partition_expression = partition_by(table)
     if partition_expression is not None:
         clauses.append(f"PARTITION BY {partition_expression}")

@@ -11,9 +11,9 @@ class ParameterizedQuery(NamedTuple):
     """A statement and the parameters it binds. Identifiers are written into `sql`; values bind."""
 
     sql: str
-    params: list[bigquery.ScalarQueryParameter]
+    parameters: list[bigquery.ScalarQueryParameter]
 
     @property
     def job_config(self) -> bigquery.QueryJobConfig:
         """A job configuration binding the parameters, which the client merges over its default."""
-        return bigquery.QueryJobConfig(query_parameters=self.params)
+        return bigquery.QueryJobConfig(query_parameters=self.parameters)
