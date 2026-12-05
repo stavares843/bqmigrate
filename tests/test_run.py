@@ -194,3 +194,13 @@ def test_current_refuses_outside_a_run(tmp_path: Path) -> None:
 def test_current_refuses_when_alembic_is_not_running() -> None:
     with pytest.raises(MigrationError, match="only through bqmigrate"):
         MigrationRun.current()
+
+
+def test_a_failed_upgrade_says_what_it_applied_first(directory: Path, connection: Connection) -> None:
+    write_revision(directory, "0003", "0002", body="raise RuntimeError('broken')")
+    run = make_run(connection, RecordingClient())
+
+    with pytest.raises(RuntimeError) as raised:
+        run.upgrade(directory)
+
+    assert raised.value.__notes__ == ["bqmigrate: upgrade to head failed; revisions applied before it: 0001, 0002"]

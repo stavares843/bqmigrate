@@ -157,8 +157,9 @@ class MigrationRun:
         try:
             self._check_applied_revisions_unedited(directory)
             self._apply(config, target)
-        except Exception:
-            logger.exception("upgrade to %s failed after applying %s", target, self.applied_revisions)
+        except Exception as error:
+            applied = ", ".join(self.applied_revisions) or "none"
+            error.add_note(f"bqmigrate: upgrade to {target} failed; revisions applied before it: {applied}")
             self._record_run(LedgerAction.UPGRADE, target, MigrationResult.FAILED)
             raise
         logger.info("upgraded to %s, applying %d revisions", target, len(self.applied_revisions))
