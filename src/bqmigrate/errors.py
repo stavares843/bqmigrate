@@ -68,3 +68,15 @@ class RevisionEditedError(MigrationError):
         self.revisions = revisions
         remedy = "restore each file and put the change in a new revision"
         super().__init__(f"revisions edited after they applied: {', '.join(revisions)}; {remedy}")
+
+
+class NotInPlaceError(MigrationError):
+    """A schema change BigQuery cannot make in place, which takes a table rebuild instead."""
+
+
+class UndeclaredColumnError(MigrationError):
+    """A change naming a column the table's spec does not declare."""
+
+    def __init__(self, table: str) -> None:
+        self.table = table
+        super().__init__(f"no such column to add to {table}; check the name against the table's spec")
