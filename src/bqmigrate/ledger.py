@@ -114,10 +114,15 @@ class Ledger:
         self._table = table
 
     def prepare(self) -> None:
-        """Create the ledger table on an environment's first run; leave an existing one as it is."""
+        """Create the ledger's dataset and table on an environment's first run; leave existing ones as
+        they are. The dataset also holds Alembic's version table, so it must exist before Alembic runs.
+        """
         try:
             _ = self._client.get_table(self._table.qualified)
         except NotFound:
+            dataset = bigquery.Dataset(f"{self._table.project}.{self._table.dataset}")
+            dataset.location = self._client.location
+            _ = self._client.create_dataset(dataset, exists_ok=True)
             ledger = bigquery.Table(self._table.qualified, schema=LEDGER_TABLE.schema_fields)
             ledger.description = LEDGER_TABLE.description
             _ = self._client.create_table(ledger, exists_ok=False)

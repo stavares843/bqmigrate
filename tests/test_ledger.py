@@ -45,12 +45,22 @@ def test_prepare_creates_the_ledger_from_its_spec() -> None:
     assert created.schema == LEDGER_TABLE.schema_fields
 
 
+def test_prepare_creates_the_ledger_dataset_first_in_the_client_location() -> None:
+    client = RecordingClient()
+
+    Ledger(client, TABLE).prepare()
+
+    [dataset] = client.created_datasets
+    assert (dataset.project, dataset.dataset_id, dataset.location) == ("acme", "staging_migrations", "EU")
+
+
 def test_prepare_leaves_an_existing_ledger_alone() -> None:
     client = RecordingClient(tables={TABLE.qualified})
 
     Ledger(client, TABLE).prepare()
 
     assert client.created == []
+    assert client.created_datasets == []
 
 
 def test_record_binds_every_value_and_reads_the_account_from_the_session() -> None:
