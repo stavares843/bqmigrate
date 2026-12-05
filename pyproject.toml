@@ -40,6 +40,7 @@ ignore = [
     "D203",   # one-blank-line-before-class conflicts with D211
     "D401",   # a docstring names what the function returns, not an imperative
     "D205",   # a summary may run over two lines
+    "D107",   # an exception's class docstring says what it holds
     "EM101",  # an exception message is written where it is raised, so it reads with the condition
     "EM102",
     "TRY003",
@@ -47,7 +48,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "D", "PLR2004", "INP001"]
+"tests/**" = ["S101", "D", "PLR2004", "INP001", "TRY301"]
 
 [tool.pyright]
 include = ["src", "tests"]
