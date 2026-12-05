@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-from typing import Any, override
+from typing import TYPE_CHECKING, Any, override
 
 from google.api_core.exceptions import NotFound
 from google.auth.credentials import AnonymousCredentials
 from google.cloud import bigquery
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
 
 class RecordingClient(bigquery.Client):
-    def __init__(self, *, tables: set[str] | None = None, rows: list[dict[str, object]] | None = None) -> None:
+    def __init__(self, *, tables: set[str] | None = None, rows: Sequence[Mapping[str, object]] | None = None) -> None:
         super().__init__(project="test-project", credentials=AnonymousCredentials())
         self.tables = set() if tables is None else tables
-        self.rows = [] if rows is None else rows
+        self.rows: Sequence[Mapping[str, object]] = [] if rows is None else rows
         self.queries: list[tuple[str, bigquery.QueryJobConfig | None]] = []
         self.created: list[bigquery.Table] = []
 
