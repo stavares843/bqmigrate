@@ -1,17 +1,13 @@
 from __future__ import annotations
 
-from typing import Any, override
-
 import pytest
-from google.api_core.exceptions import NotFound
-from google.cloud import bigquery
 
 from bqmigrate.drift import Drift, DriftCheck, DriftKind
 from bqmigrate.environment import Environment
 from bqmigrate.errors import DriftError
 from bqmigrate.spec import Column, Dataset, Granularity, Table, TimePartitioning
 from bqmigrate.types import ColumnType, Mode
-from tests.fakes import RecordingClient
+from tests.fakes import LiveTables, table_resource
 
 ENVIRONMENT = Environment(name="staging", project="acme", dataset_prefix="staging_")
 EVENTS = Table(
@@ -34,33 +30,8 @@ ANALYTICS = Dataset(name="analytics", tables=(EVENTS, USERS))
 EVENTS_ID = "acme.staging_analytics.events"
 
 
-def resource(table: Table) -> dict[str, Any]:
-    representation: dict[str, Any] = {
-        "tableReference": {"projectId": "acme", "datasetId": "staging_analytics", "tableId": table.name},
-        "schema": {"fields": [column.api_repr for column in table.columns]},
-    }
-    if table.description is not None:
-        representation["description"] = table.description
-    if table.partitioning is not None:
-        representation["timePartitioning"] = {
-            "type": table.partitioning.granularity.value,
-            "field": table.partitioning.column,
-        }
-    if len(table.clustering) > 0:
-        representation["clustering"] = {"fields": list(table.clustering)}
-    return representation
-
-
-class LiveTables(RecordingClient):
-    def __init__(self, resources: dict[str, dict[str, Any]]) -> None:
-        super().__init__()
-        self.resources = resources
-
-    @override
-    def get_table(self, table: Any, *args: Any, **kwargs: Any) -> bigquery.Table:
-        if table not in self.resources:
-            raise NotFound(table)
-        return bigquery.Table.from_api_repr(self.resources[table])
+def resource(table: Table) -> dict[str, object]:
+    return table_resource(ENVIRONMENT.dataset(ANALYTICS).table(table), table)
 
 
 def check(*tables: Table) -> DriftCheck:
