@@ -19,6 +19,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.scripts]
+bqmigrate = "bqmigrate.cli:main"
+
 [dependency-groups]
 dev = [
     "pyright>=1.1.390",
