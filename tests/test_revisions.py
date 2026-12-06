@@ -1,20 +1,12 @@
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import Connection, create_engine
+from sqlalchemy import Connection
 
 from bqmigrate.errors import MultipleHeadsError
 from bqmigrate.revisions import RevisionDirectory, file_sha256
-
-
-def write_revision(directory: Path, revision: str, down_revision: str | None) -> Path:
-    path = directory / "versions" / f"{revision}_step.py"
-    path.parent.mkdir(exist_ok=True)
-    down = "None" if down_revision is None else repr(down_revision)
-    path.write_text(f"revision = {revision!r}\ndown_revision = {down}\n\ndef upgrade():\n    pass\n")
-    return path
+from tests.fakes import write_revision
 
 
 @pytest.fixture
@@ -59,14 +51,6 @@ def test_a_file_hash_changes_with_its_content(tmp_path: Path) -> None:
 
     assert file_sha256(path) != before
     assert len(before) == 64
-
-
-@pytest.fixture
-def connection() -> Iterator[Connection]:
-    engine = create_engine("sqlite://")
-    with engine.connect() as opened:
-        yield opened
-    engine.dispose()
 
 
 def test_every_revision_is_pending_before_the_first_upgrade(chain: Path, connection: Connection) -> None:
