@@ -107,6 +107,14 @@ class TimePartitioning(BaseModel):
     column: str | None = None
     granularity: Granularity = Granularity.DAY
 
+    @classmethod
+    def from_table(cls, table: bigquery.Table) -> Self | None:
+        """The time partitioning a live table has, None when it has none or is range partitioned."""
+        partitioning = table.time_partitioning
+        if partitioning is None:
+            return None
+        return cls(column=partitioning.field, granularity=Granularity(partitioning.type_))
+
 
 class Table(BaseModel):
     """One table: its columns in order, and how it is partitioned and clustered."""

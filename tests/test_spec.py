@@ -148,3 +148,22 @@ def test_dataset_table_finds_a_table_or_refuses() -> None:
     assert dataset.table("events").name == "events"
     with pytest.raises(KeyError, match="declares no table sessions"):
         dataset.table("sessions")
+
+
+@pytest.mark.parametrize(
+    ("resource", "expected"),
+    [
+        ({}, None),
+        (
+            {"timePartitioning": {"type": "HOUR", "field": "created_at"}},
+            TimePartitioning(column="created_at", granularity=Granularity.HOUR),
+        ),
+        ({"timePartitioning": {"type": "DAY"}}, TimePartitioning()),
+    ],
+)
+def test_a_live_table_reads_as_its_time_partitioning(
+    resource: dict[str, object], expected: TimePartitioning | None
+) -> None:
+    reference = {"tableReference": {"projectId": "p", "datasetId": "d", "tableId": "t"}}
+
+    assert TimePartitioning.from_table(bigquery.Table.from_api_repr(reference | resource)) == expected
