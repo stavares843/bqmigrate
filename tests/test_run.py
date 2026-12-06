@@ -14,7 +14,7 @@ from bqmigrate.ledger import Ledger
 from bqmigrate.revisions import file_sha256
 from bqmigrate.run import MigrationRun
 from bqmigrate.scan_limit import ScanLimit
-from tests.fakes import RecordingClient, write_revision
+from tests.fakes import RecordingClient, bound_values, write_revision
 
 RUN_ID = UUID("0123456789abcdef0123456789abcdef")
 ENVIRONMENT = Environment(name="staging", project="acme", dataset_prefix="staging_")
@@ -45,15 +45,7 @@ def make_run(connection: Connection, client: RecordingClient) -> MigrationRun:
 
 
 def ledger_rows(client: RecordingClient) -> list[dict[str, object]]:
-    rows: list[dict[str, object]] = []
-    for sql, job_config in client.queries:
-        if sql.startswith("INSERT") and job_config is not None:
-            values: dict[str, object] = {}
-            for param in job_config.query_parameters:
-                assert isinstance(param, bigquery.ScalarQueryParameter)
-                values[str(param.name)] = param.value
-            rows.append(values)
-    return rows
+    return [bound_values(job_config) for sql, job_config in client.queries if sql.startswith("INSERT")]
 
 
 def test_every_job_is_labelled_with_the_run_and_capped(connection: Connection) -> None:
