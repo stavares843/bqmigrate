@@ -2,7 +2,8 @@
 
 BigQuery schema migrations for Python.
 
-Status: pre-alpha, under construction. Not ready for production use.
+Status: alpha. The API may change between 0.x versions, and `upgrade` has not yet run against a real
+BigQuery project, only against fakes.
 
 ## Works today
 
