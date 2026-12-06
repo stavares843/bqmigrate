@@ -191,8 +191,23 @@ def test_a_copy_that_differs_from_the_spec_leaves_the_table_alone() -> None:
     with pytest.raises(RebuildMismatchError) as mismatch:
         rebuild(client).run()
 
-    assert mismatch.value.differences[0] == "its columns are not the spec's"
-    assert mismatch.value.differences[1].startswith("it holds 2 rows, and the snapshot acme.analytics.events__0007_")
+    copy = "acme.analytics.events__rebuild_0007"
+    assert mismatch.value.differences[:2] == [
+        f"{copy}.id: column_mode, declared REQUIRED, found NULLABLE",
+        f"{copy}.country: column_mode, declared REQUIRED, found NULLABLE",
+    ]
+    assert mismatch.value.differences[-1].startswith("it holds 2 rows, and the snapshot acme.analytics.events__0007_")
+    assert "DROP TABLE" not in client.statements()
+
+
+def test_a_copy_with_the_spec_columns_in_another_order_leaves_the_table_alone() -> None:
+    reordered = TARGET.model_copy(update={"columns": tuple(reversed(TARGET.columns))})
+    client = InMemoryBigQuery(resource(ADDRESS, LIVE, rows=3), built=reordered)
+
+    with pytest.raises(RebuildMismatchError) as mismatch:
+        rebuild(client).run()
+
+    assert mismatch.value.differences == ["its columns are in the order country, id, not the spec's"]
     assert "DROP TABLE" not in client.statements()
     assert ADDRESS.qualified in client.resources
 
