@@ -74,3 +74,6 @@ filterwarnings = ["error"]
 [tool.ruff.lint.flake8-type-checking]
 # pydantic resolves a model's annotations at runtime, so their imports stay outside TYPE_CHECKING.
 runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/docs/*.gif"]
