@@ -125,7 +125,6 @@ class Table(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    # The types BigQuery can cluster on.
     CLUSTERABLE: ClassVar[frozenset[ColumnType]] = frozenset(
         {
             ColumnType.STRING,
@@ -145,7 +144,6 @@ class Table(BaseModel):
     columns: tuple[Column, ...] = Field(min_length=1)
     description: str | None = None
     partitioning: TimePartitioning | None = None
-    # The clustered columns, in clustering order; empty when the table is not clustered.
     clustering: tuple[str, ...] = ()
 
     @model_validator(mode="after")
