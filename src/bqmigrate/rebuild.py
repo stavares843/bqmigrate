@@ -40,7 +40,7 @@ from bqmigrate.ddl import create_table_as, identifier
 from bqmigrate.environment import TableAddress
 from bqmigrate.errors import RebuildMismatchError, RebuildRefusedError, RebuildSwapError
 from bqmigrate.query import ParameterizedQuery
-from bqmigrate.spec import Column
+from bqmigrate.spec import Column, TimePartitioning
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -240,24 +240,12 @@ class TableRebuild:
         clustering = tuple(copy.clustering_fields or ())
         if clustering != self._target.clustering:
             differences.append(f"it is clustered on {clustering}, not {self._target.clustering}")
-        if self._partitioning(copy) != self._declared_partitioning():
-            differences.append(f"it is partitioned as {self._partitioning(copy)}, not {self._declared_partitioning()}")
+        partitioning = TimePartitioning.from_table(copy)
+        if partitioning != self._target.partitioning:
+            differences.append(f"it is partitioned as {partitioning}, not {self._target.partitioning}")
         if len(differences) > 0:
             raise RebuildMismatchError(self._address.qualified, self.copy.qualified, differences)
         logger.info("copy %s matches the spec and holds %d rows", self.copy.qualified, snapshot_rows)
-
-    @staticmethod
-    def _partitioning(table: bigquery.Table) -> tuple[str | None, str] | None:
-        partitioning = table.time_partitioning
-        if partitioning is None:
-            return None
-        return (partitioning.field, str(partitioning.type_))
-
-    def _declared_partitioning(self) -> tuple[str | None, str] | None:
-        partitioning = self._target.partitioning
-        if partitioning is None:
-            return None
-        return (partitioning.column, partitioning.granularity.value)
 
     def _refuse_written_since(self, live: bigquery.Table, snapshot: TableAddress) -> None:
         """Refuse to drop a table changed after the preflight read it, whose new rows the copy lacks.
