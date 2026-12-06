@@ -8,6 +8,8 @@ from google.api_core.exceptions import NotFound
 from google.auth.credentials import AnonymousCredentials
 from google.cloud import bigquery
 
+from bqmigrate.config import ProjectConfig
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
@@ -24,6 +26,20 @@ def bound_values(job_config: bigquery.QueryJobConfig | None) -> dict[str, object
         assert isinstance(param, bigquery.ScalarQueryParameter)
         values[str(param.name)] = param.value
     return values
+
+
+def write_project(directory: Path, module: str, specs: str, *, attribute: str = "DATASETS") -> Path:
+    """A project in `directory`: the specs module `module` holding `specs`, and a `bqmigrate.toml` naming
+    `module:attribute`, with a staging and a production environment. Returns the config's path.
+    """
+    (directory / f"{module}.py").write_text(specs)
+    path = directory / ProjectConfig.FILE_NAME
+    path.write_text(
+        f'revisions = "migrations"\ndatasets = "{module}:{attribute}"\n\n'
+        '[environments.staging]\nproject = "acme"\ndataset_prefix = "staging_"\nknown_drift = "drift/staging.json"\n\n'
+        '[environments.production]\nproject = "acme-prod"\n'
+    )
+    return path
 
 
 def write_revision(directory: Path, revision: str, down_revision: str | None, body: str = "pass") -> Path:
