@@ -47,7 +47,4 @@ jobs:
         with:
           name: dist
           path: dist/
-      # Signs each file with a PEP 740 attestation, so PyPI shows it was built by this workflow from this commit.
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-        with:
-          attestations: true
