@@ -8,7 +8,7 @@ migration that first tries to build it.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import ClassVar, Self
+from typing import ClassVar, Self, override
 
 from google.cloud import bigquery
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -106,6 +106,10 @@ class TimePartitioning(BaseModel):
 
     column: str | None = None
     granularity: Granularity = Granularity.DAY
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.column or 'ingestion time'} by {self.granularity}"
 
     @classmethod
     def from_table(cls, table: bigquery.Table) -> Self | None:

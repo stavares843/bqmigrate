@@ -167,3 +167,8 @@ def test_a_live_table_reads_as_its_time_partitioning(
     reference = {"tableReference": {"projectId": "p", "datasetId": "d", "tableId": "t"}}
 
     assert TimePartitioning.from_table(bigquery.Table.from_api_repr(reference | resource)) == expected
+
+
+def test_partitioning_reads_as_its_column_and_granularity() -> None:
+    assert str(TimePartitioning(column="created_at", granularity=Granularity.HOUR)) == "created_at by HOUR"
+    assert str(TimePartitioning()) == "ingestion time by DAY"
