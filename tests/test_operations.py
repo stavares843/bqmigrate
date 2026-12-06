@@ -174,3 +174,17 @@ def test_create_table_as_replaces_the_table_with_the_rows_selected() -> None:
         "AS\n"
         "SELECT `id` FROM source"
     )
+
+
+@pytest.mark.parametrize(
+    ("current", "target"), [(ColumnType.INT64, ColumnType.NUMERIC), (ColumnType.NUMERIC, ColumnType.FLOAT64)]
+)
+def test_a_widening_bigquery_makes_is_in_place(current: ColumnType, target: ColumnType) -> None:
+    assert operations.widens_in_place(current, target)
+
+
+@pytest.mark.parametrize(
+    ("current", "target"), [(ColumnType.FLOAT64, ColumnType.INT64), (ColumnType.STRING, ColumnType.BYTES)]
+)
+def test_a_narrowing_or_a_cast_is_not_in_place(current: ColumnType, target: ColumnType) -> None:
+    assert not operations.widens_in_place(current, target)

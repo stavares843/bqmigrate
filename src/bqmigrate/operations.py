@@ -38,6 +38,7 @@ __all__ = [
     "set_default",
     "set_table_description",
     "widen_type",
+    "widens_in_place",
 ]
 
 
@@ -72,17 +73,22 @@ def rename_column(address: TableAddress, *, old: str, new: str) -> str:
     return f"ALTER TABLE {address.sql} RENAME COLUMN IF EXISTS {identifier(old)} TO {identifier(new)}"
 
 
+def widens_in_place(current: ColumnType, target: ColumnType) -> bool:
+    """Whether BigQuery changes a column from `current` to `target` with `SET DATA TYPE`."""
+    widenings = {
+        ColumnType.INT64: {ColumnType.NUMERIC, ColumnType.BIGNUMERIC, ColumnType.FLOAT64},
+        ColumnType.NUMERIC: {ColumnType.BIGNUMERIC, ColumnType.FLOAT64},
+    }
+    return target in widenings.get(current, set())
+
+
 def widen_type(address: TableAddress, *, name: str, current: ColumnType, target: ColumnType) -> str:
     """`SET DATA TYPE` for a widening BigQuery makes in place: INT64 to NUMERIC, BIGNUMERIC or FLOAT64, and
     NUMERIC to BIGNUMERIC or FLOAT64.
 
     :raises NotInPlaceError: `current` does not widen to `target` in place, which makes it a rebuild
     """
-    widenings = {
-        ColumnType.INT64: {ColumnType.NUMERIC, ColumnType.BIGNUMERIC, ColumnType.FLOAT64},
-        ColumnType.NUMERIC: {ColumnType.BIGNUMERIC, ColumnType.FLOAT64},
-    }
-    if target not in widenings.get(current, set()):
+    if not widens_in_place(current, target):
         raise NotInPlaceError(f"{name} cannot widen from {current} to {target} in place; rebuild the table instead")
     return f"ALTER TABLE {address.sql} ALTER COLUMN {identifier(name)} SET DATA TYPE {target.value}"
 
