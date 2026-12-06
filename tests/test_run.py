@@ -1,13 +1,12 @@
 """The run end to end against SQLite for Alembic's version table and a recording client for the ledger."""
 
-from collections.abc import Iterator
 from pathlib import Path
 from uuid import UUID
 
 import pytest
 from google.api_core.exceptions import BadRequest
 from google.cloud import bigquery
-from sqlalchemy import Connection, create_engine
+from sqlalchemy import Connection
 
 from bqmigrate.environment import Environment
 from bqmigrate.errors import MigrationError, RevisionEditedError, ScanLimitExceededError
@@ -15,18 +14,10 @@ from bqmigrate.ledger import Ledger
 from bqmigrate.revisions import file_sha256
 from bqmigrate.run import MigrationRun
 from bqmigrate.scan_limit import ScanLimit
-from tests.fakes import RecordingClient
+from tests.fakes import RecordingClient, write_revision
 
 RUN_ID = UUID("0123456789abcdef0123456789abcdef")
 ENVIRONMENT = Environment(name="staging", project="acme", dataset_prefix="staging_")
-
-
-def write_revision(directory: Path, revision: str, down_revision: str | None, body: str = "pass") -> Path:
-    path = directory / "versions" / f"{revision}_step.py"
-    path.parent.mkdir(exist_ok=True)
-    down = "None" if down_revision is None else repr(down_revision)
-    path.write_text(f"revision = {revision!r}\ndown_revision = {down}\n\ndef upgrade():\n    {body}\n")
-    return path
 
 
 @pytest.fixture
@@ -37,14 +28,6 @@ def directory(tmp_path: Path) -> Path:
     write_revision(tmp_path, "0001", None)
     write_revision(tmp_path, "0002", "0001")
     return tmp_path
-
-
-@pytest.fixture
-def connection() -> Iterator[Connection]:
-    engine = create_engine("sqlite://")
-    with engine.connect() as opened:
-        yield opened
-    engine.dispose()
 
 
 def make_run(connection: Connection, client: RecordingClient) -> MigrationRun:
