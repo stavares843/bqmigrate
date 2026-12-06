@@ -40,7 +40,7 @@ from bqmigrate.ddl import create_table_as, identifier
 from bqmigrate.environment import TableAddress
 from bqmigrate.errors import RebuildMismatchError, RebuildRefusedError, RebuildSwapError
 from bqmigrate.query import ParameterizedQuery
-from bqmigrate.spec import Column, TimePartitioning
+from bqmigrate.spec import Column, TimePartitioning, live_fields
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -51,10 +51,6 @@ if TYPE_CHECKING:
     from bqmigrate.spec import Table
 
 logger = logging.getLogger(__name__)
-
-
-def _schema(table: bigquery.Table) -> list[bigquery.SchemaField]:
-    return cast("list[bigquery.SchemaField]", table.schema)
 
 
 class RebuildReport(BaseModel):
@@ -163,7 +159,7 @@ class TableRebuild:
             *self._revision_reasons(),
             *self._value_reasons(live),
             *self._table_reasons(live),
-            *(reason for field in _schema(live) for reason in self._field_reasons(field, field.name)),
+            *(reason for field in live_fields(live) for reason in self._field_reasons(field, field.name)),
         ]
         if len(reasons) > 0:
             raise RebuildRefusedError(self._address.qualified, reasons)
@@ -175,7 +171,7 @@ class TableRebuild:
 
     def _value_reasons(self, live: bigquery.Table) -> list[str]:
         """A column the copy has no value for, and a value for a column the spec does not declare."""
-        live_names = {field.name.casefold() for field in _schema(live)}
+        live_names = {field.name.casefold() for field in live_fields(live)}
         reasons = [
             f"{column.name} is new; give it a value"
             for column in self._target.columns
@@ -231,7 +227,7 @@ class TableRebuild:
         """
         copy = self._client.get_table(self.copy.qualified)
         differences: list[str] = []
-        found = tuple(Column.from_schema_field(field) for field in _schema(copy))
+        found = tuple(Column.from_schema_field(field) for field in live_fields(copy))
         if found != self._target.columns:
             differences.append("its columns are not the spec's")
         if (copy.num_rows or 0) != snapshot_rows:
