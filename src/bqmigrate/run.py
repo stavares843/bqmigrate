@@ -177,12 +177,8 @@ class MigrationRun:
         self._limit_scans(scan_limit)
         logger.info("scan limit raised to %s", scan_limit)
         try:
-            yield
-        except Exception as error:
-            refusal = self._scan_limit_refusal(error)
-            if refusal is None:
-                raise
-            raise refusal from error
+            with self._scan_limit_refusals():
+                yield
         finally:
             self._limit_scans(previous)
 
@@ -214,8 +210,14 @@ class MigrationRun:
         self.applied_revisions.append(entry.revision)
 
     def _apply(self, config: Config, target: str) -> None:
-        try:
+        with self._scan_limit_refusals():
             command.upgrade(config, target)
+
+    @contextmanager
+    def _scan_limit_refusals(self) -> Generator[None, None, None]:
+        """Raise BigQuery refusing a statement for the scan limit as `ScanLimitExceededError`."""
+        try:
+            yield
         except Exception as error:
             refusal = self._scan_limit_refusal(error)
             if refusal is None:
