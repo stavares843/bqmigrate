@@ -98,10 +98,8 @@ class Cli:
 
     def plan(self, name: str) -> None:
         """Every drift with how it would be made good, then the tables that need a rebuild."""
-        environment = self._config.environment(name)
-        datasets = self._config.load_datasets()
-        drifts = DriftCheck(self._client_factory(environment), environment, datasets).run()
-        changes = Planner(environment, datasets).plan(drifts)
+        drifts = self._drift_check(name).run()
+        changes = Planner(self._config.environment(name), self._config.load_datasets()).plan(drifts)
         for change in changes:
             self._write(str(change))
         rebuilds = Planner.tables_to_rebuild(changes)
