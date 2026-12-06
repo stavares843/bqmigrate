@@ -19,6 +19,10 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.urls]
+Repository = "https://github.com/stavares843/bqmigrate"
+Issues = "https://github.com/stavares843/bqmigrate/issues"
+
 [project.scripts]
 bqmigrate = "bqmigrate.cli:main"
 
