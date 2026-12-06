@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, ClassVar, cast
 from google.api_core.exceptions import GoogleAPICallError
 
 if TYPE_CHECKING:
+    from bqmigrate.drift import Drift
     from bqmigrate.scan_limit import ScanLimit
 
 
@@ -116,3 +117,21 @@ class RebuildSwapError(MigrationError):
             f"finish it with ALTER TABLE `{copy}` RENAME TO `{name}`, "
             f"and the rows as they were are in the snapshot {snapshot}"
         )
+
+
+class DriftError(MigrationError):
+    """Live tables that differ from their specs in ways the environment's known drift does not list, or
+    known drift that is gone.
+    """
+
+    def __init__(self, unknown: list[Drift], gone: list[Drift]) -> None:
+        self.unknown = unknown
+        self.gone = gone
+        parts: list[str] = []
+        if len(unknown) > 0:
+            parts.append(f"unknown drift: {'; '.join(str(drift) for drift in unknown)}")
+        if len(gone) > 0:
+            parts.append(
+                f"known drift that is gone, to remove from the list: {'; '.join(str(drift) for drift in gone)}"
+            )
+        super().__init__(". ".join(parts))
