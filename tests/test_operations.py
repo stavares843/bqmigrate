@@ -1,7 +1,7 @@
 import pytest
 
 from bqmigrate import operations
-from bqmigrate.ddl import column_definition, sql_string
+from bqmigrate.ddl import column_definition, create_table_as, sql_string
 from bqmigrate.environment import TableAddress
 from bqmigrate.errors import NotInPlaceError, UndeclaredColumnError
 from bqmigrate.spec import Column, Granularity, Table, TimePartitioning
@@ -159,3 +159,18 @@ def test_the_other_statements_are_rerunnable_or_idempotent() -> None:
 
 def test_a_windows_line_break_is_escaped_too() -> None:
     assert sql_string("a\r\nb") == '"a\\r\\nb"'
+
+
+def test_create_table_as_replaces_the_table_with_the_rows_selected() -> None:
+    table = Table(
+        name="events", columns=(Column(name="id", type=ColumnType.STRING, mode=Mode.REQUIRED),), clustering=("id",)
+    )
+
+    assert create_table_as(ADDRESS, table, "SELECT `id` FROM source") == (
+        "CREATE OR REPLACE TABLE `acme.analytics.events` (\n"
+        "  `id` STRING NOT NULL\n"
+        ")\n"
+        "CLUSTER BY `id`\n"
+        "AS\n"
+        "SELECT `id` FROM source"
+    )

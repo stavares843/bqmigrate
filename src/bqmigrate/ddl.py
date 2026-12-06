@@ -78,10 +78,9 @@ def partition_by(table: Table) -> str | None:
             raise ValueError(f"table {table.name} partitions on the {column.type} column {column.name}")
 
 
-def create_table(address: TableAddress, table: Table) -> str:
-    """`CREATE TABLE IF NOT EXISTS` for `table` at `address`, with its partitioning, clustering and description."""
-    columns = ",\n  ".join(column_definition(column) for column in table.columns)
-    clauses = [f"CREATE TABLE IF NOT EXISTS {address.sql} (\n  {columns}\n)"]
+def _table_options(table: Table) -> list[str]:
+    """The clauses after a table's column list: its partitioning, clustering and description."""
+    clauses: list[str] = []
     partition_expression = partition_by(table)
     if partition_expression is not None:
         clauses.append(f"PARTITION BY {partition_expression}")
@@ -89,4 +88,24 @@ def create_table(address: TableAddress, table: Table) -> str:
         clauses.append(f"CLUSTER BY {', '.join(identifier(name) for name in table.clustering)}")
     if table.description is not None:
         clauses.append(f"OPTIONS(description={sql_string(table.description)})")
-    return "\n".join(clauses)
+    return clauses
+
+
+def _column_list(table: Table) -> str:
+    columns = ",\n  ".join(column_definition(column) for column in table.columns)
+    return f"(\n  {columns}\n)"
+
+
+def create_table(address: TableAddress, table: Table) -> str:
+    """`CREATE TABLE IF NOT EXISTS` for `table` at `address`, with its partitioning, clustering and description."""
+    return "\n".join([f"CREATE TABLE IF NOT EXISTS {address.sql} {_column_list(table)}", *_table_options(table)])
+
+
+def create_table_as(address: TableAddress, table: Table, select: str) -> str:
+    """`CREATE OR REPLACE TABLE ... AS` for `table` at `address`, holding the rows `select` reads.
+
+    The rows match the columns by position, so `select` reads them in the spec's order. A NULL in a
+    NOT NULL column fails the whole statement, which writes nothing.
+    """
+    statement = [f"CREATE OR REPLACE TABLE {address.sql} {_column_list(table)}", *_table_options(table), "AS", select]
+    return "\n".join(statement)
