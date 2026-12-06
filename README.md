@@ -23,9 +23,10 @@ Status: pre-alpha, under construction. Not ready for production use.
 - **Drift checks per environment.** Each spec is compared with its live table, columns at every
   depth, description, partitioning and clustering. Drift an environment has accepted is listed, and
   the check fails on anything else, and on listed drift that is gone.
+- **A plan for the next revision.** Each drift is named with how BigQuery can make it good: in place
+  with a named operation, through a schema update, or by a rebuild, and which tables need rebuilding.
 
 ## Planned
 
-- A `plan` command listing which spec changes run in place, which need a rebuild, and which have no
-  revision yet.
-- A command line.
+- A command line: `upgrade`, `drift` and `plan` per environment.
+- A test suite against a real BigQuery project.
