@@ -68,9 +68,26 @@ def drop_column(address: TableAddress, *, name: str) -> str:
     return f"ALTER TABLE {address.sql} DROP COLUMN IF EXISTS {identifier(name)}"
 
 
+def _while_column(address: TableAddress, name: str, statement: str, *, condition: str | None = None) -> str:
+    """`statement` as a script that runs only while the table has column `name`, meeting `condition`, a
+    predicate over its `INFORMATION_SCHEMA.COLUMNS` row, so a rerun after it ran is a no-op.
+    """
+    columns = f"`{address.project}.{address.dataset}`.INFORMATION_SCHEMA.COLUMNS"
+    predicates = [f"table_name = {sql_string(address.name)}", f"column_name = {sql_string(name)}"]
+    if condition is not None:
+        predicates.append(condition)
+    lookup = f"SELECT 1 FROM {columns} WHERE {' AND '.join(predicates)}"  # noqa: S608  the names are escaped literals; a DDL script binds no parameters here
+    return f"IF EXISTS ({lookup}) THEN\n  {statement};\nEND IF"
+
+
 def rename_column(address: TableAddress, *, old: str, new: str) -> str:
-    """`RENAME COLUMN IF EXISTS`, a no-op on a rerun once the old name is gone."""
-    return f"ALTER TABLE {address.sql} RENAME COLUMN IF EXISTS {identifier(old)} TO {identifier(new)}"
+    """`RENAME COLUMN`, run only while the table still has `old`.
+
+    `IF EXISTS` alone does not make a rerun a no-op: BigQuery refuses it because `new` exists before it
+    finds `old` gone.
+    """
+    rename = f"ALTER TABLE {address.sql} RENAME COLUMN {identifier(old)} TO {identifier(new)}"
+    return _while_column(address, old, rename)
 
 
 def widens_in_place(current: ColumnType, target: ColumnType) -> bool:
@@ -94,8 +111,11 @@ def widen_type(address: TableAddress, *, name: str, current: ColumnType, target:
 
 
 def drop_not_null(address: TableAddress, *, name: str) -> str:
-    """`DROP NOT NULL`: a REQUIRED column becomes NULLABLE. The reverse is a rebuild."""
-    return f"ALTER TABLE {address.sql} ALTER COLUMN {identifier(name)} DROP NOT NULL"
+    """`DROP NOT NULL`, run only while the column is still REQUIRED, since BigQuery refuses it on a
+    NULLABLE one. The reverse is a rebuild.
+    """
+    drop = f"ALTER TABLE {address.sql} ALTER COLUMN {identifier(name)} DROP NOT NULL"
+    return _while_column(address, name, drop, condition="is_nullable = 'NO'")
 
 
 def set_default(address: TableAddress, *, name: str, expression: str) -> str:

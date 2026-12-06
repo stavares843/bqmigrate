@@ -144,8 +144,14 @@ def test_the_other_statements_are_rerunnable_or_idempotent() -> None:
     assert (
         operations.drop_column(ADDRESS, name="old") == "ALTER TABLE `acme.analytics.events` DROP COLUMN IF EXISTS `old`"
     )
-    assert operations.rename_column(ADDRESS, old="a", new="b").endswith("RENAME COLUMN IF EXISTS `a` TO `b`")
-    assert operations.drop_not_null(ADDRESS, name="id").endswith("ALTER COLUMN `id` DROP NOT NULL")
+    assert operations.rename_column(ADDRESS, old="a", new="b") == (
+        "IF EXISTS (SELECT 1 FROM `acme.analytics`.INFORMATION_SCHEMA.COLUMNS "
+        'WHERE table_name = "events" AND column_name = "a") THEN\n'
+        "  ALTER TABLE `acme.analytics.events` RENAME COLUMN `a` TO `b`;\nEND IF"
+    )
+    assert "AND is_nullable = 'NO') THEN\n  ALTER TABLE `acme.analytics.events` ALTER COLUMN `id` DROP NOT NULL;" in (
+        operations.drop_not_null(ADDRESS, name="id")
+    )
     assert operations.set_default(ADDRESS, name="active", expression="FALSE").endswith(
         "ALTER COLUMN `active` SET DEFAULT FALSE"
     )
