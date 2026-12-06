@@ -25,8 +25,78 @@ Status: pre-alpha, under construction. Not ready for production use.
   the check fails on anything else, and on listed drift that is gone.
 - **A plan for the next revision.** Each drift is named with how BigQuery can make it good: in place
   with a named operation, through a schema update, or by a rebuild, and which tables need rebuilding.
+- **A command line.** `upgrade`, `pending`, `drift` and `plan`, each against one environment.
+
+## Usage
+
+Declare the tables:
+
+```python
+# myapp/schemas.py
+from bqmigrate.spec import Column, Dataset, Table
+from bqmigrate.types import ColumnType, Mode
+
+EVENTS = Table(
+    name="events",
+    columns=(
+        Column(name="id", type=ColumnType.STRING, mode=Mode.REQUIRED),
+        Column(name="country", type=ColumnType.STRING),
+    ),
+    clustering=("id",),
+)
+ANALYTICS = Dataset(name="analytics", tables=(EVENTS,))
+DATASETS = (ANALYTICS,)
+```
+
+Describe the project in `bqmigrate.toml`:
+
+```toml
+revisions = "migrations"
+datasets = "myapp.schemas:DATASETS"
+
+[environments.staging]
+project = "acme-staging"
+dataset_prefix = "staging_"
+known_drift = "drift/staging.json"
+
+[environments.production]
+project = "acme"
+```
+
+`migrations/env.py` hands Alembic to the run:
+
+```python
+from bqmigrate.run import MigrationRun
+
+MigrationRun.current().run_migrations()
+```
+
+A revision in `migrations/versions/` states its change in the spec's terms:
+
+```python
+from alembic.op import execute
+
+from bqmigrate import operations
+from bqmigrate.run import MigrationRun
+from myapp.schemas import ANALYTICS, EVENTS
+
+revision = "0002"
+down_revision = "0001"
+
+
+def upgrade() -> None:
+    events = MigrationRun.current().environment.dataset(ANALYTICS).table(EVENTS)
+    execute(operations.add_column(events, column=EVENTS.column("country")))
+```
+
+Then, per environment:
+
+```sh
+bqmigrate plan staging                       # what differs from the specs, and how to make it good
+bqmigrate upgrade staging --release v1.4.0   # apply the pending revisions
+bqmigrate drift staging                      # fail on drift the environment has not accepted
+```
 
 ## Planned
 
-- A command line: `upgrade`, `drift` and `plan` per environment.
 - A test suite against a real BigQuery project.
