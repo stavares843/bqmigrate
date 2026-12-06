@@ -44,7 +44,6 @@ class ScanLimitExceededError(MigrationError):
 
     @classmethod
     def _carries_reason(cls, error: GoogleAPICallError) -> bool:
-        # The client types `errors` loosely; each detail is a JSON object from the API.
         details = cast("list[object]", error.errors)
         for detail in details:
             if isinstance(detail, dict) and cast("dict[str, object]", detail).get("reason") == cls.REASON:
