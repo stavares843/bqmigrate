@@ -2,8 +2,7 @@
 
 BigQuery schema migrations for Python.
 
-Status: alpha. The API may change between 0.x versions, and `upgrade` has not yet run against a real
-BigQuery project, only against fakes.
+Status: alpha. The API may change between 0.x versions.
 
 ## Works today
 
@@ -100,13 +99,13 @@ bqmigrate drift staging                      # fail on drift the environment has
 
 ## Tests
 
-`uv run pytest` runs the unit tests. The statements are also run against a real BigQuery project when
-`BQMIGRATE_TEST_PROJECT` names one the default credentials can create datasets in:
+`uv run pytest` runs the unit tests. The operations, drift check, rebuild and `upgrade` also run
+against a real BigQuery project when `BQMIGRATE_TEST_PROJECT` names one the default credentials can
+create datasets in:
 
 ```sh
-BQMIGRATE_TEST_PROJECT=my-sandbox uv run pytest tests/test_bigquery_integration.py
+BQMIGRATE_TEST_PROJECT=my-project uv run pytest tests/test_bigquery_integration.py
 ```
 
-Each run creates a dataset of its own and deletes it afterwards. They use no DML, so a BigQuery
-sandbox project without billing is enough. `upgrade` is not among them: Alembic's version table and
-the ledger are written with DML, which the sandbox refuses.
+Each run creates datasets of its own and deletes them afterwards. The project needs billing enabled:
+the ledger and Alembic's version table are written with DML, which a sandbox project refuses.
