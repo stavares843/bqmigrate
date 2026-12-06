@@ -1,8 +1,8 @@
 """The statements bqmigrate renders, run against a real BigQuery project.
 
 Set `BQMIGRATE_TEST_PROJECT` to a project the default credentials may create datasets in; without it
-these tests are skipped. Each run works in a dataset of its own and deletes it afterwards. Nothing here
-uses DML, so a BigQuery sandbox project without billing runs them.
+these tests are skipped. Each run works in datasets of its own and deletes them afterwards. The upgrade
+tests write the ledger with DML, so the project needs billing enabled.
 """
 
 from __future__ import annotations
@@ -18,12 +18,16 @@ from google.cloud import bigquery
 from bqmigrate import operations
 from bqmigrate.drift import Drift, DriftCheck, DriftKind
 from bqmigrate.environment import Environment, TableAddress
+from bqmigrate.errors import RevisionEditedError
+from bqmigrate.ledger import LEDGER_TABLE
 from bqmigrate.rebuild import TableRebuild
+from bqmigrate.run import MigrationRun
 from bqmigrate.spec import Column, Dataset, Granularity, Table, TimePartitioning
 from bqmigrate.types import ColumnType, Mode
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+    from pathlib import Path
 
 PROJECT = os.environ.get("BQMIGRATE_TEST_PROJECT")
 
@@ -64,6 +68,7 @@ def environment(client: bigquery.Client) -> Generator[Environment, None, None]:
     client.create_dataset(dataset)
     yield environment
     client.delete_dataset(dataset.reference, delete_contents=True, not_found_ok=True)
+    client.delete_dataset(environment.dataset("migrations").qualified, delete_contents=True, not_found_ok=True)
 
 
 def seed(client: bigquery.Client, address: TableAddress) -> None:
@@ -181,3 +186,75 @@ def test_a_null_for_a_required_column_fails_the_copy_and_leaves_the_table(
 
     assert drift(client, environment, SEEDED) == []
     assert client.get_table(events.qualified).num_rows == 3
+
+
+REVISION = """from alembic.op import execute
+
+from bqmigrate import operations
+from bqmigrate.run import MigrationRun
+from bqmigrate.spec import Column, Table
+from bqmigrate.types import ColumnType, Mode
+
+revision = {revision!r}
+down_revision = {down_revision!r}
+ORDERS = Table(name="orders", columns=(Column(name="id", type=ColumnType.STRING, mode=Mode.REQUIRED),))
+
+
+def upgrade() -> None:
+    orders = MigrationRun.current().environment.dataset("analytics").table(ORDERS)
+    execute({statement})
+"""
+UPGRADED = Table(
+    name="orders",
+    columns=(
+        Column(name="id", type=ColumnType.STRING, mode=Mode.REQUIRED),
+        Column(name="paid", type=ColumnType.BOOL),
+    ),
+)
+
+
+def write_revisions(directory: Path) -> None:
+    (directory / "env.py").write_text(
+        "from bqmigrate.run import MigrationRun\n\nMigrationRun.current().run_migrations()\n"
+    )
+    versions = directory / "versions"
+    versions.mkdir()
+    statements = {
+        "0001": (None, "operations.create_table(orders, ORDERS)"),
+        "0002": ("0001", 'operations.add_column(orders, column=Column(name="paid", type=ColumnType.BOOL))'),
+    }
+    for revision, (down_revision, statement) in statements.items():
+        text = REVISION.format(revision=revision, down_revision=down_revision, statement=statement)
+        (versions / f"{revision}_step.py").write_text(text)
+
+
+def test_upgrade_applies_each_revision_once_and_records_it(
+    client: bigquery.Client, environment: Environment, tmp_path: Path
+) -> None:
+    write_revisions(tmp_path)
+
+    with MigrationRun.open(environment, release="it") as run:
+        assert run.pending(tmp_path) == ["0001", "0002"]
+        run.upgrade(tmp_path)
+        assert run.applied_revisions == ["0001", "0002"]
+    with MigrationRun.open(environment, release="it") as rerun:
+        assert rerun.pending(tmp_path) == []
+        rerun.upgrade(tmp_path)
+        assert rerun.applied_revisions == []
+
+    assert drift(client, environment, UPGRADED) == []
+    ledger = environment.dataset("migrations").table(LEDGER_TABLE).sql
+    query = f"SELECT revision FROM {ledger} WHERE file_sha256 IS NOT NULL ORDER BY revision"  # noqa: S608  reads the test's own table
+    rows = cast("list[bigquery.Row]", list(client.query_and_wait(query)))
+    assert [row["revision"] for row in rows] == ["0001", "0002"]
+
+
+def test_upgrade_refuses_a_revision_edited_after_it_applied(environment: Environment, tmp_path: Path) -> None:
+    write_revisions(tmp_path)
+    with MigrationRun.open(environment) as run:
+        run.upgrade(tmp_path)
+    first = tmp_path / "versions" / "0001_step.py"
+    first.write_text(first.read_text() + "\n# edited\n")
+
+    with MigrationRun.open(environment) as rerun, pytest.raises(RevisionEditedError):
+        rerun.upgrade(tmp_path)
