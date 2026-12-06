@@ -20,10 +20,12 @@ Status: pre-alpha, under construction. Not ready for production use.
   spec declares it and checked against the spec and the row count, and only then swapped in. A table
   whose rows or attributes the rebuild would lose is refused before anything is written, and so is a
   swap when the table was written during the rebuild.
+- **Drift checks per environment.** Each spec is compared with its live table, columns at every
+  depth, description, partitioning and clustering. Drift an environment has accepted is listed, and
+  the check fails on anything else, and on listed drift that is gone.
 
 ## Planned
 
-- Drift checks between the specs and the live tables, per environment.
 - A `plan` command listing which spec changes run in place, which need a rebuild, and which have no
   revision yet.
 - A command line.
