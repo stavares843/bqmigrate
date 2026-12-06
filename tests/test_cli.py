@@ -10,7 +10,7 @@ import pytest
 
 from bqmigrate.cli import main
 from bqmigrate.run import MigrationRun
-from tests.fakes import LiveTables
+from tests.fakes import LiveTables, write_project
 from tests.test_drift import USERS as LIVE_USERS
 from tests.test_drift import resource
 
@@ -28,24 +28,13 @@ USERS = Table(name="users", columns=(Column(name="id", type=ColumnType.STRING),)
 ORDERS = Table(name="orders", columns=(Column(name="id", type=ColumnType.STRING),), clustering=("id",))
 DATASETS = (Dataset(name="analytics", tables=(USERS, ORDERS)),)
 """
-CONFIG = """revisions = "migrations"
-datasets = "{module}:DATASETS"
-
-[environments.staging]
-project = "acme"
-dataset_prefix = "staging_"
-known_drift = "drift/staging.json"
-"""
 
 
 @pytest.fixture
 def config(tmp_path: Path, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(sys, "path", list(sys.path))
     module = f"specs_{request.node.name}"
-    (tmp_path / f"{module}.py").write_text(SPECS)
-    path = tmp_path / "bqmigrate.toml"
-    path.write_text(CONFIG.format(module=module))
-    return path
+    return write_project(tmp_path, module, SPECS)
 
 
 def run(config: Path, *arguments: str) -> tuple[int, str, str]:
