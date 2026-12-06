@@ -59,7 +59,6 @@ class MigrationRun:
     `release` names what is being deployed, such as an image tag, and is None for a run from a laptop.
     """
 
-    # The label every job of the run carries, valued with the run id's hex spelling.
     RUN_ID_LABEL: ClassVar[str] = "bqmigrate_run_id"
     _ATTRIBUTE: ClassVar[str] = "bqmigrate_run"
     # The limit every query job of a run starts under unless the caller sets another: about $6.25 a job.
