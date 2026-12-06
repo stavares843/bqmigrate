@@ -15,7 +15,7 @@ from bqmigrate.errors import RebuildMismatchError, RebuildRefusedError, RebuildS
 from bqmigrate.rebuild import TableRebuild
 from bqmigrate.spec import Column, Table
 from bqmigrate.types import ColumnType, Mode
-from tests.fakes import RecordingClient
+from tests.fakes import RecordingClient, table_resource
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -41,15 +41,7 @@ COUNTRY = {"country": "IFNULL(source.`country`, @fallback)"}
 
 
 def resource(address: TableAddress, table: Table, *, rows: int, **extra: object) -> dict[str, object]:
-    representation: dict[str, object] = {
-        "tableReference": {"projectId": address.project, "datasetId": address.dataset, "tableId": address.name},
-        "schema": {"fields": [column.api_repr for column in table.columns]},
-        "numRows": str(rows),
-        "lastModifiedTime": "1000",
-    }
-    if len(table.clustering) > 0:
-        representation["clustering"] = {"fields": list(table.clustering)}
-    return representation | extra
+    return table_resource(address, table, numRows=str(rows), lastModifiedTime="1000", **extra)
 
 
 class InMemoryBigQuery(RecordingClient):
