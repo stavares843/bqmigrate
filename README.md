@@ -16,10 +16,13 @@ Status: pre-alpha, under construction. Not ready for production use.
   the run id; a revision raises the limit explicitly, only around the statements that need more.
 - **A ledger that cannot be rewritten.** Every applied revision is recorded with the hash of its
   file, and a run refuses to start when an applied revision was edited.
+- **Table rebuilds for what `ALTER` cannot do.** The table is snapshotted, a copy is written as the
+  spec declares it and checked against the spec and the row count, and only then swapped in. A table
+  whose rows or attributes the rebuild would lose is refused before anything is written, and so is a
+  swap when the table was written during the rebuild.
 
 ## Planned
 
-- Table rebuilds for what `ALTER` cannot do, snapshot first and verified after.
 - Drift checks between the specs and the live tables, per environment.
 - A `plan` command listing which spec changes run in place, which need a rebuild, and which have no
   revision yet.
