@@ -4,6 +4,8 @@ BigQuery schema migrations for Python.
 
 [![PyPI](https://img.shields.io/pypi/v/bqmigrate)](https://pypi.org/project/bqmigrate/)
 
+![Terminal animation of bqmigrate running](https://raw.githubusercontent.com/stavares843/bqmigrate/main/docs/bqmigrate.gif)
+
 ## Install
 
 ```sh
