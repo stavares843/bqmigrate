@@ -18,7 +18,7 @@ from google.api_core.exceptions import NotFound
 from pydantic import BaseModel, ConfigDict
 
 from bqmigrate.errors import DriftError
-from bqmigrate.spec import Column, TimePartitioning
+from bqmigrate.spec import Column, TimePartitioning, live_fields
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -67,10 +67,6 @@ class Drift(BaseModel):
         return f"{subject}: {self.kind}, declared {self.declared}, found {self.found}"
 
 
-def _schema(table: bigquery.Table) -> list[bigquery.SchemaField]:
-    return cast("list[bigquery.SchemaField]", table.schema)
-
-
 def _text(value: object) -> str | None:
     return None if value is None else str(value)
 
@@ -114,7 +110,7 @@ class DriftCheck:
         return sum(len(dataset.tables) for dataset in self._datasets)
 
     def _table_drift(self, qualified: str, table: Table, live: bigquery.Table) -> list[Drift]:
-        found_columns = tuple(Column.from_schema_field(field) for field in _schema(live))
+        found_columns = tuple(Column.from_schema_field(field) for field in live_fields(live))
         drifts = [
             Drift(table=qualified, kind=kind, column=column, declared=declared, found=found)
             for kind, column, declared, found in _column_drift(table.columns, found_columns, prefix="")
