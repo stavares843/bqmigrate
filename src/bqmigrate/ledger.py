@@ -135,7 +135,6 @@ class Ledger:
         for an edit.
         """
         query = self.applied_file_hashes_query()
-        # The client types its rows loosely; each is read by column name.
         rows = cast(
             "Iterable[Mapping[str, object]]", self._client.query_and_wait(query.sql, job_config=query.job_config)
         )
