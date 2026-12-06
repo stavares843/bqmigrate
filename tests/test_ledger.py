@@ -1,10 +1,8 @@
 from uuid import UUID
 
-from google.cloud import bigquery
-
 from bqmigrate.environment import TableAddress
 from bqmigrate.ledger import LEDGER_TABLE, Ledger, LedgerAction, LedgerEntry, MigrationResult
-from tests.fakes import RecordingClient
+from tests.fakes import RecordingClient, bound_values
 
 TABLE = TableAddress(project="acme", dataset="staging_migrations", name="bqmigrate_history")
 RUN_ID = UUID("0123456789abcdef0123456789abcdef")
@@ -20,15 +18,6 @@ def entry(**overrides: object) -> LedgerEntry:
         "result": MigrationResult.APPLIED,
     }
     return LedgerEntry.model_validate({**fields, **overrides})
-
-
-def bound_values(job_config: bigquery.QueryJobConfig | None) -> dict[str, object]:
-    assert job_config is not None
-    values: dict[str, object] = {}
-    for param in job_config.query_parameters:
-        assert isinstance(param, bigquery.ScalarQueryParameter)
-        values[str(param.name)] = param.value
-    return values
 
 
 def test_prepare_creates_the_ledger_from_its_spec() -> None:
