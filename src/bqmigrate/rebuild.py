@@ -37,10 +37,11 @@ from google.api_core.exceptions import GoogleAPIError
 from pydantic import BaseModel, ConfigDict
 
 from bqmigrate.ddl import create_table_as, identifier
+from bqmigrate.drift import DriftCheck
 from bqmigrate.environment import TableAddress
 from bqmigrate.errors import RebuildMismatchError, RebuildRefusedError, RebuildSwapError
 from bqmigrate.query import ParameterizedQuery
-from bqmigrate.spec import Column, TimePartitioning, live_fields
+from bqmigrate.spec import live_fields
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -226,18 +227,12 @@ class TableRebuild:
         :raises RebuildMismatchError: naming every difference
         """
         copy = self._client.get_table(self.copy.qualified)
-        differences: list[str] = []
-        found = tuple(Column.from_schema_field(field) for field in live_fields(copy))
-        if found != self._target.columns:
-            differences.append("its columns are not the spec's")
+        differences = [str(drift) for drift in DriftCheck.table_drift(self.copy.qualified, self._target, copy)]
+        found_order = [field.name for field in live_fields(copy)]
+        if len(differences) == 0 and found_order != [column.name for column in self._target.columns]:
+            differences.append(f"its columns are in the order {', '.join(found_order)}, not the spec's")
         if (copy.num_rows or 0) != snapshot_rows:
             differences.append(f"it holds {copy.num_rows} rows, and the snapshot {snapshot.qualified} {snapshot_rows}")
-        clustering = tuple(copy.clustering_fields or ())
-        if clustering != self._target.clustering:
-            differences.append(f"it is clustered on {clustering}, not {self._target.clustering}")
-        partitioning = TimePartitioning.from_table(copy)
-        if partitioning != self._target.partitioning:
-            differences.append(f"it is partitioned as {partitioning}, not {self._target.partitioning}")
         if len(differences) > 0:
             raise RebuildMismatchError(self._address.qualified, self.copy.qualified, differences)
         logger.info("copy %s matches the spec and holds %d rows", self.copy.qualified, snapshot_rows)
