@@ -2,8 +2,6 @@
 
 BigQuery schema migrations for Python.
 
-Early release: things may still change before 1.0.
-
 ## Works today
 
 - **Tables declared in Python.** Each table's columns, modes, nested records, partitioning and
