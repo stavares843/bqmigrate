@@ -54,7 +54,6 @@ def test_the_refusal_is_found_through_an_implicit_context() -> None:
     with pytest.raises(RuntimeError) as raised:
         statement()
 
-    # `from None` hides the context from display but keeps it on the error.
     assert ScanLimitExceededError.caused(raised.value)
 
 
