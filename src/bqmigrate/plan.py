@@ -29,11 +29,9 @@ if TYPE_CHECKING:
 class Way(StrEnum):
     """How a change is made."""
 
-    # One `ALTER` or `CREATE` statement from `operations`.
     IN_PLACE = "in place"
     # An update of the table resource through the client, which no DDL statement makes.
     SCHEMA_UPDATE = "schema update"
-    # `TableRebuild`, which rewrites every row.
     REBUILD = "rebuild"
 
 
