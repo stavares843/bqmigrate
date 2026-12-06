@@ -1,4 +1,4 @@
-"""A BigQuery client that records what it is asked and answers from canned data, without a network."""
+"""Stand-ins for BigQuery and for a project's files, so tests run without a network."""
 
 from __future__ import annotations
 
@@ -10,9 +10,19 @@ from google.cloud import bigquery
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from pathlib import Path
 
     from bqmigrate.environment import TableAddress
     from bqmigrate.spec import Table
+
+
+def write_revision(directory: Path, revision: str, down_revision: str | None, body: str = "pass") -> Path:
+    """An Alembic revision file in `directory`'s `versions/`, whose upgrade runs `body`."""
+    path = directory / "versions" / f"{revision}_step.py"
+    path.parent.mkdir(exist_ok=True)
+    down = "None" if down_revision is None else repr(down_revision)
+    path.write_text(f"revision = {revision!r}\ndown_revision = {down}\n\ndef upgrade():\n    {body}\n")
+    return path
 
 
 def table_resource(address: TableAddress, table: Table, **extra: object) -> dict[str, object]:
