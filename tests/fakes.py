@@ -16,6 +16,16 @@ if TYPE_CHECKING:
     from bqmigrate.spec import Table
 
 
+def bound_values(job_config: bigquery.QueryJobConfig | None) -> dict[str, object]:
+    """The values a query bound, by parameter name."""
+    assert job_config is not None
+    values: dict[str, object] = {}
+    for param in job_config.query_parameters:
+        assert isinstance(param, bigquery.ScalarQueryParameter)
+        values[str(param.name)] = param.value
+    return values
+
+
 def write_revision(directory: Path, revision: str, down_revision: str | None, body: str = "pass") -> Path:
     """An Alembic revision file in `directory`'s `versions/`, whose upgrade runs `body`."""
     path = directory / "versions" / f"{revision}_step.py"
