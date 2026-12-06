@@ -10,8 +10,9 @@ import pytest
 
 from bqmigrate.cli import main
 from bqmigrate.run import MigrationRun
+from tests.fakes import LiveTables
 from tests.test_drift import USERS as LIVE_USERS
-from tests.test_drift import LiveTables, resource
+from tests.test_drift import resource
 
 if TYPE_CHECKING:
     from collections.abc import Generator
