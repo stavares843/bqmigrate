@@ -1,8 +1,5 @@
 name: Release
 
-# Publishes to PyPI when a GitHub release is published. The release's tag must be `v` and the version in
-# pyproject.toml, such as `v0.1.0`. PyPI trusts this workflow through trusted publishing, so no token is stored.
-
 on:
   release:
     types: [published]
