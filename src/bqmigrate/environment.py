@@ -63,7 +63,6 @@ class Environment(BaseModel):
 
     name: str = Field(min_length=1)
     project: str = Field(min_length=1)
-    # Prepended to every dataset name; empty for an environment whose datasets carry none.
     dataset_prefix: str = Field(default="", pattern=re.compile(r"^[A-Za-z0-9_]*$"))
     location: str = Field(default="US", min_length=1)
 
