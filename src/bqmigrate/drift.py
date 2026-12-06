@@ -90,7 +90,7 @@ class DriftCheck:
                 except NotFound:
                     drifts.append(Drift(table=address.qualified, kind=DriftKind.TABLE_MISSING))
                     continue
-                drifts.extend(self._table_drift(address.qualified, table, live))
+                drifts.extend(self.table_drift(address.qualified, table, live))
         logger.info("%d specs compared with %s, %d differences", self._table_count, self._environment.name, len(drifts))
         return drifts
 
@@ -109,7 +109,9 @@ class DriftCheck:
     def _table_count(self) -> int:
         return sum(len(dataset.tables) for dataset in self._datasets)
 
-    def _table_drift(self, qualified: str, table: Table, live: bigquery.Table) -> list[Drift]:
+    @staticmethod
+    def table_drift(qualified: str, table: Table, live: bigquery.Table) -> list[Drift]:
+        """How `live` differs from `table`, in what a spec declares; column order is not compared."""
         found_columns = tuple(Column.from_schema_field(field) for field in live_fields(live))
         drifts = [
             Drift(table=qualified, kind=kind, column=column, declared=declared, found=found)
