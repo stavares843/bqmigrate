@@ -97,6 +97,15 @@ bqmigrate upgrade staging --release v1.4.0   # apply the pending revisions
 bqmigrate drift staging                      # fail on drift the environment has not accepted
 ```
 
-## Planned
+## Tests
 
-- A test suite against a real BigQuery project.
+`uv run pytest` runs the unit tests. The statements are also run against a real BigQuery project when
+`BQMIGRATE_TEST_PROJECT` names one the default credentials can create datasets in:
+
+```sh
+BQMIGRATE_TEST_PROJECT=my-sandbox uv run pytest tests/test_bigquery_integration.py
+```
+
+Each run creates a dataset of its own and deletes it afterwards. They use no DML, so a BigQuery
+sandbox project without billing is enough. `upgrade` is not among them: Alembic's version table and
+the ledger are written with DML, which the sandbox refuses.
