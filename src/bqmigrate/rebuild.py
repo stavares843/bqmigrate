@@ -54,7 +54,6 @@ logger = logging.getLogger(__name__)
 
 
 def _schema(table: bigquery.Table) -> list[bigquery.SchemaField]:
-    # The client types a table's schema loosely; each entry is a SchemaField.
     return cast("list[bigquery.SchemaField]", table.schema)
 
 
