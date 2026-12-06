@@ -80,3 +80,39 @@ class UndeclaredColumnError(MigrationError):
     def __init__(self, table: str) -> None:
         self.table = table
         super().__init__(f"no such column to add to {table}; check the name against the table's spec")
+
+
+class RebuildRefusedError(MigrationError):
+    """A rebuild refused before it replaced anything, with every reason found."""
+
+    def __init__(self, table: str, reasons: list[str]) -> None:
+        self.table = table
+        self.reasons = reasons
+        super().__init__(f"cannot rebuild {table}: {'; '.join(reasons)}")
+
+
+class RebuildMismatchError(MigrationError):
+    """A rebuilt copy that does not read back as its spec, found before the table was touched."""
+
+    def __init__(self, table: str, copy: str, differences: list[str]) -> None:
+        self.table = table
+        self.copy = copy
+        self.differences = differences
+        super().__init__(
+            f"the rebuilt copy {copy} differs from the spec: {'; '.join(differences)}; {table} was left as it was"
+        )
+
+
+class RebuildSwapError(MigrationError):
+    """A rebuild that dropped the table but could not rename its copy into the table's place."""
+
+    def __init__(self, table: str, copy: str, snapshot: str) -> None:
+        self.table = table
+        self.copy = copy
+        self.snapshot = snapshot
+        name = table.rsplit(".", 1)[-1]
+        super().__init__(
+            f"{table} was dropped but {copy} could not take its place; "
+            f"finish it with ALTER TABLE `{copy}` RENAME TO `{name}`, "
+            f"and the rows as they were are in the snapshot {snapshot}"
+        )
