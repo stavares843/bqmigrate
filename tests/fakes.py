@@ -11,6 +11,27 @@ from google.cloud import bigquery
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from bqmigrate.environment import TableAddress
+    from bqmigrate.spec import Table
+
+
+def table_resource(address: TableAddress, table: Table, **extra: object) -> dict[str, object]:
+    """The API resource of a live table shaped as `table` declares, with `extra` keys on top."""
+    representation: dict[str, object] = {
+        "tableReference": {"projectId": address.project, "datasetId": address.dataset, "tableId": address.name},
+        "schema": {"fields": [column.api_repr for column in table.columns]},
+    }
+    if table.description is not None:
+        representation["description"] = table.description
+    if table.partitioning is not None:
+        representation["timePartitioning"] = {
+            "type": table.partitioning.granularity.value,
+            "field": table.partitioning.column,
+        }
+    if len(table.clustering) > 0:
+        representation["clustering"] = {"fields": list(table.clustering)}
+    return representation | extra
+
 
 class RecordingClient(bigquery.Client):
     def __init__(self, *, tables: set[str] | None = None, rows: Sequence[Mapping[str, object]] | None = None) -> None:
@@ -42,3 +63,17 @@ class RecordingClient(bigquery.Client):
     def query_and_wait(self, query: str, *args: Any, job_config: Any = None, **kwargs: Any) -> Any:
         self.queries.append((query, job_config))
         return self.rows
+
+
+class LiveTables(RecordingClient):
+    """A client whose tables are the given API resources, by qualified id."""
+
+    def __init__(self, resources: Mapping[str, Mapping[str, object]]) -> None:
+        super().__init__()
+        self.resources = resources
+
+    @override
+    def get_table(self, table: Any, *args: Any, **kwargs: Any) -> bigquery.Table:
+        if table not in self.resources:
+            raise NotFound(table)
+        return bigquery.Table.from_api_repr(dict(self.resources[table]))
