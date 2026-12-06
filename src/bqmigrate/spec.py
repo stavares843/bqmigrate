@@ -8,12 +8,17 @@ migration that first tries to build it.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import ClassVar, Self, override
+from typing import ClassVar, Self, cast, override
 
 from google.cloud import bigquery
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bqmigrate.types import ColumnType, Mode
+
+
+def live_fields(table: bigquery.Table) -> list[bigquery.SchemaField]:
+    """A live table's top-level schema fields."""
+    return cast("list[bigquery.SchemaField]", table.schema)
 
 
 def _duplicate_names(names: list[str]) -> list[str]:
