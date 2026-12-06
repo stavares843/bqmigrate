@@ -110,7 +110,6 @@ class ProjectConfig(BaseModel):
         module = importlib.import_module(module_name)
         datasets: object = getattr(module, attribute, None)
         try:
-            # Strict: the specs are taken as declared, never rebuilt from other shapes.
             return list(_DATASETS.validate_python(datasets, strict=True))
         except ValidationError as error:
             raise ConfigError(f"{self.datasets} is not a sequence of Dataset specs") from error
