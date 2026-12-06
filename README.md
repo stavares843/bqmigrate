@@ -2,6 +2,16 @@
 
 BigQuery schema migrations for Python.
 
+[![PyPI](https://img.shields.io/pypi/v/bqmigrate)](https://pypi.org/project/bqmigrate/)
+
+## Install
+
+```sh
+pip install bqmigrate
+```
+
+or `uv add bqmigrate`. Python 3.12 or later.
+
 ## Works today
 
 - **Tables declared in Python.** Each table's columns, modes, nested records, partitioning and
